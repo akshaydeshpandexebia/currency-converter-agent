@@ -1,0 +1,9 @@
+# Prevent sensitive API keys from being committed to Git
+.env
+
+# Exclude the virtual environment
+venv/
+
+# Exclude Python cache files
+__pycache__/
+*.pyc
