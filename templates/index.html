@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+    <title>Currency Converter Agent</title>
+
+</head>
+
+<body>
+
+    <h1>Currency Converter Agent</h1>
+
+    <p>
+        Ask me anything about currency conversion.
+    </p>
+
+
+    <!-- User Input Form, action="/": Submits the form to the root URL-->
+
+    <form action="/" method="post">
+
+        <input
+            type="text"
+            name="question"
+            placeholder="Example: Convert 100 USD to INR"
+            value="{{ question }}"  
+            
+            size="50"
+        >
+
+        <button type="submit">
+            Submit
+        </button>
+
+    </form>
+
+
+    <!-- Display Agent Answer -->
+
+    {% if answer %}   <!-- If answer contains a value, this section executes.-->
+
+        <h3>Agent Response:</h3>
+
+        <p>
+            {{ answer }}
+        </p>
+
+    {% endif %}
+
+
+    <!-- Display Error Message -->
+
+    {% if error %}
+
+        <h3>Error:</h3>
+
+        <p>
+            {{ error }}
+        </p>
+
+    {% endif %}
+
+
+</body>
+
+</html>
