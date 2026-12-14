@@ -1,3 +1,4 @@
+from starlette.concurrency import run_in_threadpool
 from fastapi import FastAPI, Request, Form
 # FastAPI: Used to create the web application and define API endpoints.
 # Request: Contains information about the incoming browser request.
@@ -8,7 +9,10 @@ from fastapi.templating import Jinja2Templates
 # Jinja2Templates allows FastAPI to render HTML templates & allows Python variables to be passed into HTML.
 
 from main import ask_agent
-
+from pathlib import Path
+import webbrowser
+import threading
+import uvicorn
 
 # Initialize FastAPI application
 app = FastAPI(
@@ -18,10 +22,11 @@ app = FastAPI(
 # Uvicorn will use this object to start the web server.
 
 # Configure HTML templates directory
-templates = Jinja2Templates(
-    directory="templates"   #Specifies the folder containing HTML templates
-)
+BASE_DIR = Path(__file__).resolve().parent
 
+templates = Jinja2Templates(
+    directory=str(BASE_DIR / "templates")
+)
 
 # Homepage route
 @app.get("/", response_class=HTMLResponse)  #GET endpoint to display info
@@ -42,7 +47,7 @@ async def home(request: Request):   #handles the initial page request details of
 @app.post("/", response_class=HTMLResponse)     #POST endpoint executes when the user submits the HTML form.
 async def submit_question(
     request: Request,
-    question: str = Form(...)    #extracts the value of the HTML form field whose name is "question"
+    question: str = Form("")    #extracts the value of the HTML form field whose name is "question"
 ):
 
     # Validate empty input
@@ -62,7 +67,7 @@ async def submit_question(
     try:
 
         # Call existing currency converter agent
-        answer = ask_agent(question)        # ask_agent() is imported from main.py.
+        answer = await run_in_threadpool(ask_agent, question)        # ask_agent() is imported from main.py.
         # Return the same HTML page. & pass the agent's answer.
         return templates.TemplateResponse(
             request=request,
@@ -74,15 +79,52 @@ async def submit_question(
             }
         )
 
-    except Exception:
-# If Groq, Frankfurter API or the agent encounters an unexpected error, the application should
-# return a readable message instead of a traceback.
+    except ValueError as e:
+
+        # Display specific configuration errors, such as missing GROQ_API_KEY.
+        error_message = str(e)
+
         return templates.TemplateResponse(
             request=request,
             name="index.html",
             context={
                 "answer": None,
-                "error": "Something went wrong while processing your request. Please try again.",
+                "error": error_message,
                 "question": question
             }
         )
+
+    except Exception:
+
+        # Display a generic message for unexpected errors.
+        error_message = (
+            "Something went wrong while processing your request. "
+            "Please try again."
+        )
+
+        return templates.TemplateResponse(
+            request=request,
+            name="index.html",
+            context={
+                "answer": None,
+                "error": error_message,
+                "question": question
+            }
+        )
+
+# Execute this block only when app.py is run directly.
+if __name__ == "__main__":
+
+    # Schedule the browser to open after 2 seconds.
+    threading.Timer(
+        2,
+        lambda: webbrowser.open("http://127.0.0.1:8000")
+    ).start()
+
+    # Start the FastAPI application using Uvicorn.
+    uvicorn.run(
+        app,
+        host="127.0.0.1",
+        port=8000,
+        reload=False
+    )
