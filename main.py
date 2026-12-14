@@ -24,6 +24,25 @@ load_dotenv()
 
 groq_api_key = os.getenv("GROQ_API_KEY")
 
+def get_llm():
+
+    if not groq_api_key:
+
+        raise ValueError(
+            "GROQ_API_KEY is missing. "
+            "Please configure it in your .env file."
+        )
+
+    llm = ChatGroq(
+        model="openai/gpt-oss-20b",
+        temperature=0,
+        max_tokens=500,
+        timeout=30,
+        max_retries=1,
+        api_key=groq_api_key
+    )
+
+    return llm
 
 if not groq_api_key:
     raise ValueError("GROQ_API_KEY not found in .env file")
@@ -32,17 +51,20 @@ if not groq_api_key:
 # STEP 4: Initialize Groq LLM which runs on cloud
 #ChatGroq is the main class in the langchain-groq package used to connect Python applications to Groq's fast LLM inference API
 
-llm = ChatGroq(
-    model="openai/gpt-oss-20b",
-    temperature=0,
-    api_key=groq_api_key
-)
+# llm = ChatGroq(
+#     model="openai/gpt-oss-20b",
+#     temperature=0,
+#     max_tokens=500,
+#     timeout=30,
+#     max_retries=1,
+#     api_key=groq_api_key
+# )
 
 
 # STEP 5: Create the Currency Converter Agent
 
 agent = create_agent(
-    model=llm,
+    model=get_llm(),
     tools=[convert_currency],
     system_prompt="""
     You are a helpful currency conversion assistant.
@@ -53,34 +75,32 @@ agent = create_agent(
 
     2. Identify the amount, source currency and target currency.
 
-    3. Convert currency names into ISO currency codes.
+    3. Do not restrict currency conversions to a predefined list of currency codes.
 
-       Indian Rupee = INR
-       US Dollar = USD
-       Euro = EUR
-       British Pound = GBP
-       Japanese Yen = JPY
+    When a user requests a currency conversion:
+    1. Identify the amount.
+    2. Identify the source currency.
+    3. Identify the target currency.
+    4. Call the convert_currency tool.
+    5. Present the conversion result clearly.
+
+    If the requested currency is not supported by the API, explain that the currency is currently unsupported.
 
     4. If the user says dollars without specifying the country, ask for clarification.
 
-    5. Always use the convert_currency tool
-       for actual currency conversions.
+    5. Always use the convert_currency tool for actual currency conversions.
 
     6. Never invent or guess exchange rates.
 
     7. Display the converted amount clearly.
 
-    8. Always mention the exchange rate date
-       and source of the exchange rate.
+    8. Always mention the exchange rate date and source of the exchange rate.
 
-    9. If the amount or currency pair is missing,
-       ask the user for clarification.
+    9. If the amount or currency pair is missing, ask the user for clarification.
 
-    10. Do not perform financial transactions.
-        Only provide currency conversion information.
+    10. Do not perform financial transactions. Only provide currency conversion information.
 
-    Always use the provided tool for currency conversion.
-    Never guess exchange rates.
+    Always use the provided tool for currency conversion. Never guess exchange rates.
     """
 )
 
