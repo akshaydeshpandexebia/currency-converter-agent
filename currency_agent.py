@@ -7,6 +7,15 @@ from decimal import Decimal
 # Import LangChain's tool decorator
 from langchain.tools import tool
 
+def is_valid_currency(currency_code):
+    url = "https://api.frankfurter.dev/v1/currencies"
+    response = requests.get(
+        url,
+        timeout=10
+    )
+    response.raise_for_status()
+    supported_currencies = response.json()
+    return currency_code.upper() in supported_currencies
 
 # Convert a normal Python function into a LangChain tool
 @tool
@@ -45,6 +54,15 @@ def convert_currency(
     ):
         return "Error: Please enter valid three-letter currency codes."
 
+    if not is_valid_currency(from_currency):
+
+        return f"Invalid source currency: {from_currency}"
+
+
+    if not is_valid_currency(to_currency):
+
+        return f"Invalid destination currency: {to_currency}"
+
     # STEP 4: Handle conversion between identical currencies.
     # No external API call is required in this situation.
     if from_currency == to_currency:
@@ -65,7 +83,7 @@ def convert_currency(
 
         # STEP 6: Send an HTTP GET request to Frankfurter.
         # The timeout prevents the application from waiting indefinitely.
-        response = requests.get(url, timeout=15)
+        response = requests.get(url, timeout=10)
 
         # STEP 7: Raise an exception for HTTP errors.
         # For example, an unsupported currency may return HTTP 404.
@@ -80,8 +98,8 @@ def convert_currency(
 
         # STEP 10: Calculate the converted currency amount.
         converted_amount = (
-            Decimal(str(amount)) * rate
-        ).quantize(Decimal("0.01"))
+            Decimal(str(amount)) * rate)
+        #).quantize(Decimal("0.01"))
 
         # STEP 11: Extract the date of the exchange rate.
         rate_date = data["date"]
